@@ -1,119 +1,158 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import { CarFront, Phone, Cpu, ArrowRight } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import api from "../api/client";
 
-const Register = () => {
+import { cityLabel, playCity } from "../api/demo";
+
+export default function Register({ pair }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    numberPlate: '',
-    phoneNumber: '',
-    arduinoId: ''
-  });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
+  const [params] = useSearchParams();
+  const city = params.get("city");
+  const label = cityLabel(city);
+  const [localDemo, setLocalDemo] = useState(null);
+  useEffect(() => {
+    let active = true;
+    if (label)
+      api
+        .get("/api/demo/options")
+        .then(({ data }) => {
+          if (active) setLocalDemo(data.localSignIn);
+        })
+        .catch(() => {
+          if (active) setLocalDemo(false);
+        });
+    return () => {
+      active = false;
+    };
+  }, [label]);
+  async function localSignIn() {
+    setBusy(true);
+    setError("");
     try {
-      await axios.post('http://localhost:3001/api/users/register', formData);
-      navigate(`/dashboard/${formData.arduinoId}`);
-    } catch (err) {
-      if (err.response && err.response.data && err.response.data.error) {
-        // If it's already registered, just let them log in essentially by going to dashboard
-        if (err.response.data.error.includes('already registered')) {
-          navigate(`/dashboard/${formData.arduinoId}`);
-        } else {
-          setError(err.response.data.error);
-        }
-      } else {
-        setError('Failed to connect to the server.');
-      }
+      const { data } = await api.post("/api/demo/sign-in", { city });
+      sessionStorage.setItem("horntrack_token", data.token);
+      sessionStorage.removeItem("horntrack_demo_token");
+      sessionStorage.removeItem("horntrack_demo_id");
+      navigate("/dashboard/" + encodeURIComponent(data.arduinoId));
+    } catch {
+      setError("Could not start the demo. Please try again.");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
-
+  }
+  async function submit(e) {
+    e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post(
+        "/api/users/" + (pair ? "register" : "login"),
+        label ? { ...fields, demoCity: city } : fields,
+      );
+      sessionStorage.setItem("horntrack_token", data.token);
+      sessionStorage.removeItem("horntrack_demo_id");
+      sessionStorage.removeItem("horntrack_demo_token");
+      navigate(
+        label
+          ? await playCity(city)
+          : "/dashboard/" + encodeURIComponent(data.arduinoId),
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.error || "Unable to reach the server. Try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const fields = [
+    ["arduinoId", "Sensor ID", "text", "ARD-9988X"],
+    ...(pair
+      ? [
+          [
+            "pairingCode",
+            "One-time pairing code",
+            "password",
+            "From sensor setup",
+          ],
+          ["numberPlate", "Number plate", "text", "Vehicle registration"],
+          ["phoneNumber", "Phone number", "tel", "Include country code"],
+        ]
+      : []),
+    [
+      "password",
+      pair ? "Create password" : "Password",
+      "password",
+      pair ? "At least 10 characters" : "Enter password",
+    ],
+  ];
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
-      <div className="glass-panel" style={{ padding: '2.5rem', width: '100%', maxWidth: '450px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem', color: 'var(--primary-color)' }}>
-            HornTrack
-          </h1>
-          <p style={{ color: 'var(--text-muted)' }}>Link your vehicle's Arduino sensor</p>
-        </div>
-
-        {error && (
-          <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger-color)', padding: '12px', borderRadius: '8px', marginBottom: '1rem', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div>
-            <label className="label">
-              <CarFront size={16} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '6px' }} />
-              Car Number Plate
-            </label>
-            <input
-              type="text"
-              name="numberPlate"
-              className="input-field"
-              placeholder="e.g. MH12AB1234"
-              value={formData.numberPlate}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="label">
-              <Phone size={16} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '6px' }} />
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              name="phoneNumber"
-              className="input-field"
-              placeholder="e.g. 9876543210"
-              value={formData.phoneNumber}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="label">
-              <Cpu size={16} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '6px' }} />
-              Arduino ID
-            </label>
-            <input
-              type="text"
-              name="arduinoId"
-              className="input-field"
-              placeholder="e.g. ARD-9988X"
-              value={formData.arduinoId}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <button type="submit" className="btn" style={{ marginTop: '1rem' }} disabled={loading}>
-            {loading ? 'Connecting...' : 'Connect Sensor'}
-            <ArrowRight size={18} />
+    <div className="onboard">
+      <section>
+        <h1>
+          {pair
+            ? "Pair your sensor"
+            : label
+              ? "Drive in " + label
+              : "Open your log"}
+        </h1>
+        {label && <p>Sign in to start a randomized drive in {label}.</p>}
+        {label && localDemo && !pair && (
+          <button className="primary" disabled={busy} onClick={localSignIn}>
+            Sign in as demo driver →
           </button>
-        </form>
-      </div>
+        )}
+        {(!label || localDemo === false || pair) && (
+          <form key={String(pair)} onSubmit={submit}>
+            {fields.map(([name, title, type, hint]) => (
+              <label key={name}>
+                {title}
+                <input
+                  required
+                  name={name}
+                  type={type}
+                  placeholder={hint}
+                  minLength={name === "password" ? 10 : undefined}
+                  autoComplete={
+                    name === "password"
+                      ? pair
+                        ? "new-password"
+                        : "current-password"
+                      : name === "arduinoId"
+                        ? "username"
+                        : name === "phoneNumber"
+                          ? "tel"
+                          : "off"
+                  }
+                />
+              </label>
+            ))}
+            {error && <p role="alert">{error}</p>}
+            <button className="primary" disabled={busy}>
+              {busy ? "Connecting…" : pair ? "Pair sensor" : "Sign in"}{" "}
+              <span>→</span>
+            </button>
+          </form>
+        )}
+        {localDemo && label && !pair && error && <p role="alert">{error}</p>}
+        {(!label || localDemo === false || pair) && (
+          <p className="alternate">
+            {pair ? "Already paired? " : "New sensor? "}
+            <Link
+              to={
+                (pair ? "/?view=login" : "/?view=pair") +
+                (label ? "&city=" + city : "")
+              }
+            >
+              {pair ? "Sign in" : "Pair your sensor"}
+            </Link>
+          </p>
+        )}
+      </section>
+      <aside className="account-photo" aria-hidden="true" />
     </div>
   );
-};
-
-export default Register;
+}

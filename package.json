@@ -1,0 +1,14 @@
+{
+  "name": "horntrack",
+  "private": true,
+  "description": "Vehicle horn and GPS trip recorder with a city driving simulator.",
+  "scripts": {
+    "setup": "npm ci --prefix backend && npm ci --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "predemo": "npm run build",
+    "demo": "npm run demo --prefix backend --",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "lint": "npm run lint --prefix frontend",
+    "check": "npm test && npm run lint && npm run build"
+  }
+}
