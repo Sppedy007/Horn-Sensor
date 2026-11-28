@@ -1,0 +1,6 @@
+OSRM road geometry and mapped traffic signal positions © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Driving corridors were generated with the OSRM driving profile. The GeoJSON features and alternatives/*.json files record their source requests. Signal snapshots contain OpenStreetMap nodes tagged highway=traffic_signals, obtained through Overpass and the OpenStreetMap API.
+
+The Hamburg preset uses lane geometry and signal information from the Free and Hanseatic City of Hamburg, Traffic Lights Data Hamburg. The original data stream URL is included in hamburg.geojson.

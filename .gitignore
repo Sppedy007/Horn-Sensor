@@ -1,6 +1,25 @@
+# Dependencies and generated output
 node_modules/
-backend/node_modules/
-frontend/node_modules/
-backend/hornsensor.db
+dist/
+dist-ssr/
+coverage/
+*.log
+
+# Local configuration and sensor records
 .env
+.env.*
+!.env.example
+*.local
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# Editor and operating-system files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
